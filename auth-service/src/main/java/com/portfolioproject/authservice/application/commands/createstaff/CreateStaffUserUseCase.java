@@ -29,17 +29,17 @@ public class CreateStaffUserUseCase {
         var usernameResult = Username.create(cmd.username());
         if (usernameResult.isFailure()) return Result.failure(usernameResult.getError());
 
-        var  roleValidation  =  cmd.type();
+        var  roleValidation  =  cmd.role();
         if (roleValidation == null)  return Result.failure(AuthErrors.ROLE_IS_REQUIRED);
 
 
-        Result<Void> rawpassValidation = RawPasswordPolicy.validate(cmd.rawPassword());
+        Result<Void> rawpassValidation = RawPasswordPolicy.validate(cmd.password());
         if (rawpassValidation.isFailure()) return Result.failure(rawpassValidation.getError());
 
         if (repository.existsByUsername(usernameResult.getValue())) return Result.failure(AuthErrors.USERNAME_IS_ALREADY_EXIST);
-        var hash = hasher.hash(cmd.rawPassword());
+        var hash = hasher.hash(cmd.password());
         var passwordResult = Password.fromHash(hash);
-        UserAggregate userAggregate = UserAggregate.create(usernameResult.getValue(), passwordResult, cmd.type());
+        UserAggregate userAggregate = UserAggregate.create(usernameResult.getValue(), passwordResult, cmd.role());
         repository.save(userAggregate);
         return Result.success(CreateStaffUserCommandResponse.from(userAggregate));
     }

@@ -9,3 +9,6 @@ spring:
       ddl-auto: validate
   application:
     name: Auth-Service
+admin:
+  username: ${ADMIN_USERNAME}
+  password: ${ADMIN_PASSWORD}

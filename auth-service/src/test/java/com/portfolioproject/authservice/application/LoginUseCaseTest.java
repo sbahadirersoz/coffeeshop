@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 // Contract: new LoginCommandUseCase(PasswordHasher, SecurityUserRepository, TokenIssuer)
-//           Result<LoginCommandResponse> execute(LoginCommand(username, rawPassword))
+//           Result<LoginCommandResponse> execute(LoginCommand(username, password))
 // TokenIssuer: LoginCommandResponse issue(UserAggregate user)   (the issuer owns the TTL, so it fills expInSec)
 // Every failure is the SAME AuthErrors.BAD_CREDENTIALS (code "Auth.Credentials.BadCredentials"): a caller must not
 // learn whether the username exists, is malformed, or is inactive.

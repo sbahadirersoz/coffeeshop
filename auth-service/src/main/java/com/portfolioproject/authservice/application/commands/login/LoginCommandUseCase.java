@@ -31,7 +31,7 @@ public class LoginCommandUseCase {
         if (found.isEmpty()) return Result.failure(AuthErrors.BAD_CREDENTIALS);
         var user = found.get();
 
-        if (cmd.pass() == null ||  !_hasher.matches(cmd.pass(), user.getPassword().getHashedPassword()) )   return Result.failure(AuthErrors.BAD_CREDENTIALS);
+        if (cmd.password() == null ||  !_hasher.matches(cmd.password(), user.getPassword().getHashedPassword()) )   return Result.failure(AuthErrors.BAD_CREDENTIALS);
 
         if (user.getStatus() !=  UserStatus.ACTIVE) return Result.failure(AuthErrors.BAD_CREDENTIALS);
         return Result.success(issuer.issue(user));
