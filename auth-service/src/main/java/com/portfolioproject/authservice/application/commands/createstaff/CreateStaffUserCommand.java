@@ -1,4 +1,4 @@
-package com.portfolioproject.authservice.application.commands.createStaff;
+package com.portfolioproject.authservice.application.commands.createstaff;
 
 import com.portfolioproject.authservice.domain.valueobjects.user.credentials.RoleType;
 

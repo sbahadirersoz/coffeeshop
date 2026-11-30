@@ -1,7 +1,8 @@
 package com.portfolioproject.authservice.application;
 
-import com.portfolioproject.authservice.application.commands.createStaff.CreateStaffUserUseCase;
-import com.portfolioproject.authservice.application.commands.createStaff.CreateStaffUserCommand;
+import com.portfolioproject.authservice.application.commands.createstaff.CreateStaffUserCommandResponse;
+import com.portfolioproject.authservice.application.commands.createstaff.CreateStaffUserUseCase;
+import com.portfolioproject.authservice.application.commands.createstaff.CreateStaffUserCommand;
 import com.portfolioproject.authservice.application.ports.PasswordHasher;
 import com.portfolioproject.authservice.domain.aggregates.UserAggregate;
 import com.portfolioproject.authservice.domain.errors.AuthErrors;
@@ -24,9 +25,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-// Contract: new CreateStaffUserUseCase(PasswordHasher, SecurityUserRepository)
-//           Result<UUID> execute(CreateStaffUserCommand(username, rawPassword, role))
-// Valid input -> saves one user with the HASHED password, returns its id. Any error -> saves nothing.
 @ExtendWith(MockitoExtension.class)
 class CreateStaffUserUseCaseTest {
 
@@ -59,7 +57,7 @@ class CreateStaffUserUseCaseTest {
 
     @Test
     void valid_savesUserWithHashedPassword_returnsId() {
-        Result<UUID> result = useCase.execute(new CreateStaffUserCommand("waiter01", "secret123", RoleType.WAITER));
+        Result<CreateStaffUserCommandResponse> result = useCase.execute(new CreateStaffUserCommand("waiter01", "secret123", RoleType.WAITER));
 
         assertThat(result.isSuccess()).isTrue();
 
@@ -70,14 +68,14 @@ class CreateStaffUserUseCaseTest {
         assertThat(user.getPassword().getHashedPassword()).isEqualTo("hashed:secret123");
         assertThat(user.getUsername().getValue()).isEqualTo("waiter01");
         assertThat(user.getRoles()).containsExactly(RoleType.WAITER);
-        assertThat(result.getValue()).isEqualTo(user.getId().getUserID());
+        assertThat(result.getValue().id()).isEqualTo(user.getId().getUserID());
     }
 
     @Test
     void takenUsername_returnsUsernameExists_savesNothing() {
         when(repository.existsByUsername(name("waiter01"))).thenReturn(true);
 
-        Result<UUID> result = useCase.execute(new CreateStaffUserCommand("waiter01", "secret123", RoleType.WAITER));
+        Result<CreateStaffUserCommandResponse> result = useCase.execute(new CreateStaffUserCommand("waiter01", "secret123", RoleType.WAITER));
 
         assertThat(result.isFailure()).isTrue();
         assertThat(result.getError()).isEqualTo(AuthErrors.USERNAME_IS_ALREADY_EXIST);
@@ -89,7 +87,7 @@ class CreateStaffUserUseCaseTest {
         // stored as "waiter01"; " WAITER01" must be trimmed + lowercased before the check
         when(repository.existsByUsername(name("waiter01"))).thenReturn(true);
 
-        Result<UUID> result = useCase.execute(new CreateStaffUserCommand(" WAITER01", "secret123", RoleType.WAITER));
+        Result<CreateStaffUserCommandResponse> result = useCase.execute(new CreateStaffUserCommand(" WAITER01", "secret123", RoleType.WAITER));
 
         assertThat(result.getError()).isEqualTo(AuthErrors.USERNAME_IS_ALREADY_EXIST);
         verify(repository, never()).save(any());
@@ -97,7 +95,7 @@ class CreateStaffUserUseCaseTest {
 
     @Test
     void shortPassword_returnsPasswordTooShort_savesNothing() {
-        Result<UUID> result = useCase.execute(new CreateStaffUserCommand("waiter01", "1234567", RoleType.WAITER));
+        Result<CreateStaffUserCommandResponse> result = useCase.execute(new CreateStaffUserCommand("waiter01", "1234567", RoleType.WAITER));
 
         assertThat(result.getError()).isEqualTo(AuthErrors.PASSWORD_LEN_UNDER_MIN_VALUE);
         verify(repository, never()).save(any());
@@ -105,7 +103,7 @@ class CreateStaffUserUseCaseTest {
 
     @Test
     void nullRole_returnsRoleRequired_savesNothing() {
-        Result<UUID> result = useCase.execute(new CreateStaffUserCommand("waiter01", "secret123", null));
+        Result<CreateStaffUserCommandResponse> result = useCase.execute(new CreateStaffUserCommand("waiter01", "secret123", null));
 
         assertThat(result.getError()).isEqualTo(AuthErrors.ROLE_IS_REQUIRED);
         verify(repository, never()).save(any());

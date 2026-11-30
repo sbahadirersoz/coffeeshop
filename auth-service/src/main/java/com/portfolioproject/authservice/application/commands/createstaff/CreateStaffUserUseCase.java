@@ -1,4 +1,4 @@
-package com.portfolioproject.authservice.application.commands.createStaff;
+package com.portfolioproject.authservice.application.commands.createstaff;
 
 import com.portfolioproject.authservice.application.ports.PasswordHasher;
 import com.portfolioproject.authservice.domain.aggregates.UserAggregate;
@@ -32,14 +32,16 @@ public class CreateStaffUserUseCase {
         var  roleValidation  =  cmd.type();
         if (roleValidation == null)  return Result.failure(AuthErrors.ROLE_IS_REQUIRED);
 
+
         Result<Void> rawpassValidation = RawPasswordPolicy.validate(cmd.rawPassword());
         if (rawpassValidation.isFailure()) return Result.failure(rawpassValidation.getError());
 
+        if (repository.existsByUsername(usernameResult.getValue())) return Result.failure(AuthErrors.USERNAME_IS_ALREADY_EXIST);
         var hash = hasher.hash(cmd.rawPassword());
         var passwordResult = Password.fromHash(hash);
         UserAggregate userAggregate = UserAggregate.create(usernameResult.getValue(), passwordResult, cmd.type());
         repository.save(userAggregate);
-        return Result.success();
+        return Result.success(CreateStaffUserCommandResponse.from(userAggregate));
     }
 
 }
