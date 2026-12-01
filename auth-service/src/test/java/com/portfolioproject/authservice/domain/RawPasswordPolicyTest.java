@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Contract: a raw password must be 8-64 characters (BCrypt ignores everything after 72 bytes).
+// Contract: a raw password must be 8-64 characters AND at most 72 UTF-8 bytes (BCrypt rejects longer input).
 class RawPasswordPolicyTest {
 
     @ParameterizedTest
@@ -35,5 +35,12 @@ class RawPasswordPolicyTest {
     @ValueSource(strings = {"", "        "})
     void validate_nullOrBlank_failsWithEmpty(String value) {
         assertThat(RawPasswordPolicy.validate(value).getError()).isEqualTo(AuthErrors.PASSWORD_IS_EMPTY);
+    }
+
+    @Test
+    void validate_64charsButOver72Bytes_failsWithOverMax() {
+        // 40 x 'ş' = 40 characters but 80 bytes in UTF-8
+        assertThat(RawPasswordPolicy.validate("ş".repeat(40)).getError())
+                .isEqualTo(AuthErrors.PASSWORD_LEN_OVER_MAX_VALUE);
     }
 }

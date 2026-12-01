@@ -192,4 +192,24 @@ class AuthApiTest {
                 .andExpect(jsonPath("$.keys[0].n").isNotEmpty())
                 .andExpect(jsonPath("$.keys[0].d").doesNotExist());
     }
+
+    // ---------- review fixes ----------
+
+    @Test
+    void errorPage_isNotBehindAuth() throws Exception {
+        // A real server forwards bad JSON (400) to /error; MockMvc does not, so we call /error directly.
+        // If /error needs a token, an anonymous client sees 401 instead of the real 400.
+        mvc.perform(get("/error"))
+                .andExpect(result -> assertThat(result.getResponse().getStatus()).isNotEqualTo(401));
+    }
+
+    @Test
+    void staleBearerHeader_onLogin_stillLogsIn() throws Exception {
+        mvc.perform(post("/api/v1/auth/login")
+                        .header("Authorization", "Bearer token-from-before-a-restart")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"%s"}""".formatted(ADMIN, ADMIN_PASS)))
+                .andExpect(status().isOk());
+    }
 }

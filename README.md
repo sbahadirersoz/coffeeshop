@@ -94,7 +94,8 @@ Decisions:
 
 - The RSA key is generated at startup, so a restart invalidates issued tokens. It should be loaded from a secret before deployment.
 - An unknown username skips the BCrypt check, so response time can hint whether a username exists.
-- Username: 6 to 12 characters. Password: 8 to 64 characters.
+- Two simultaneous requests creating the same username: the database unique constraint stops the second one, but it returns 500 instead of 409.
+- Username: 6 to 12 characters. Password: 8 to 64 characters and at most 72 bytes (BCrypt limit).
 
 ## Running locally
 

@@ -29,7 +29,7 @@ public class AdminSeeder  implements ApplicationRunner {
     {
         if (repository.existsByRole(RoleType.ADMIN)) return;
         var res  =  createStaff.execute(new CreateStaffUserCommand(username,password,RoleType.ADMIN));
-        if (res.isFailure())  new IllegalStateException(res.getError().code());
+        if (res.isFailure())    throw  new IllegalStateException(res.getError().code());
 
     }
 }
