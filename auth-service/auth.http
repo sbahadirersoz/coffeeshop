@@ -1,0 +1,65 @@
+### 1. Admin login -> saves the token for the next requests
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "{{adminPassword}}"
+}
+
+> {% client.global.set("adminToken", response.body.accessToken); %}
+
+### 2. Wrong password -> 401 ProblemDetail with code
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "wrong-password"
+}
+
+### 3. Admin creates a waiter -> 201 (run twice: 409 Auth.Username.Exists)
+POST {{baseUrl}}/api/v1/auth/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "username": "waiter01",
+  "password": "waiter-pass-123",
+  "role": "WAITER"
+}
+
+### 4. Waiter login
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "waiter01",
+  "password": "waiter-pass-123"
+}
+
+> {% client.global.set("waiterToken", response.body.accessToken); %}
+
+### 5. Waiter tries to create a user -> 403
+POST {{baseUrl}}/api/v1/auth/users
+Authorization: Bearer {{waiterToken}}
+Content-Type: application/json
+
+{
+  "username": "waiter02",
+  "password": "waiter-pass-123",
+  "role": "WAITER"
+}
+
+### 6. No token -> 401
+POST {{baseUrl}}/api/v1/auth/users
+Content-Type: application/json
+
+{
+  "username": "waiter03",
+  "password": "waiter-pass-123",
+  "role": "WAITER"
+}
+
+### 7. Public key for other services (no "d" field)
+GET {{baseUrl}}/.well-known/jwks.json
