@@ -32,3 +32,6 @@ build/
 ### VS Code ###
 .vscode/
 .env
+
+# IntelliJ HTTP client secrets
+http-client.private.env.json

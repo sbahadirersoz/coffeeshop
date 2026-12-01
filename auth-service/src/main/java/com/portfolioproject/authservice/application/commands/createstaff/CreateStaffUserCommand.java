@@ -1,0 +1,5 @@
+package com.portfolioproject.authservice.application.commands.createstaff;
+
+import com.portfolioproject.authservice.domain.valueobjects.user.credentials.RoleType;
+
+public record CreateStaffUserCommand(String username, String password, RoleType role) {}

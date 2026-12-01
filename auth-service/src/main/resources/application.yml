@@ -1,4 +1,7 @@
 spring:
+  config:
+    # .env sits in coffeeshop-root; working dir is root or auth-service depending on how the app is started
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   datasource:
     url: jdbc:postgresql://${AUTH_DB_HOST:localhost}:${AUTH_DB_PORT:5432}/${AUTH_DB_NAME:coffeeshop_auth}
     driver-class-name: org.postgresql.Driver
@@ -6,6 +9,9 @@ spring:
     password: ${AUTH_DB_PASSWORD:postgres}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
   application:
     name: Auth-Service
+admin:
+  username: ${ADMIN_USERNAME}
+  password: ${ADMIN_PASSWORD}
