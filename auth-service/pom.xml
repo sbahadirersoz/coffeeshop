@@ -6,7 +6,7 @@
         <groupId>com.PortfolioProject</groupId>
         <artifactId>coffeeshop-root</artifactId>
         <version>0.0.1-SNAPSHOT</version>
-        <relativePath/> <!-- lookup parent from repository -->
+        <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>auth-service</artifactId>
     <name>auth-service</name>
