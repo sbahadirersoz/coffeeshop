@@ -1,4 +1,4 @@
-package com.portfolioproject.orderservice.constraints;
+package com.portfolioproject.orderservice.domain.constraints;
 
 public    final class TableNumberConstraints
 {

@@ -12,7 +12,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-import static com.portfolioproject.orderservice.constraints.TableNumberConstraints.MAX_TABLE_NUMBER;
+import static com.portfolioproject.orderservice.domain.constraints.TableNumberConstraints.MAX_TABLE_NUMBER;
 import static com.portfolioproject.orderservice.domain.error.OrderErrors.*;
 import static com.portfolioproject.orderservice.domain.valueobjects.order.OrderStatus.*;
 
@@ -49,12 +49,12 @@ public class OrderAggregate extends AggregateRoot<OrderID> {
                 .map(line -> line.unitPrice().multiply(BigDecimal.valueOf(line.quantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
-    public Result startPreparing()
+    public Result<Void> startPreparing()
     {
        return statusTransition(PLACED,PREPARING);
 
     }
-    public Result markReady()
+    public Result<Void> markReady()
     {
        return statusTransition(PREPARING,READY);
     }
@@ -64,14 +64,14 @@ public class OrderAggregate extends AggregateRoot<OrderID> {
         return statusTransition(READY,PAID);
 
     }
-    public Result cancel()
+    public Result<Void> cancel()
     {
       return   statusTransition(PLACED,CANCELLED);
 
     }
 
 
-    private Result statusTransition(OrderStatus from,OrderStatus to)
+    private Result<Void> statusTransition(OrderStatus from,OrderStatus to)
     {
         if (!from.equals(this.status)) return Result.failure(INVALID_STATUS_TRANSITION);
         status  =  to;
