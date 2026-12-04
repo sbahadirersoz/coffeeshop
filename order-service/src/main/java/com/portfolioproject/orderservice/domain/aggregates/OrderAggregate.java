@@ -58,7 +58,7 @@ public class OrderAggregate extends AggregateRoot<OrderID> {
     {
        return statusTransition(PREPARING,READY);
     }
-    public Result markPaid()
+    public Result<Void> markPaid()
     {
 
         return statusTransition(READY,PAID);

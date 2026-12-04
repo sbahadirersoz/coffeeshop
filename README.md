@@ -111,7 +111,15 @@ Requirements: JDK 25, Docker.
    AUTH_DB_PASSWORD=<choose one>
    ADMIN_USERNAME=<6-12 chars>
    ADMIN_PASSWORD=<8-64 chars>
+   # order-service uses the same Postgres container, so the same user and password
+   ORDER_DB_HOST=localhost
+   ORDER_DB_PORT=5432
+   ORDER_DB_NAME=coffeeshop_order
+   ORDER_DB_USERNAME=postgres
+   ORDER_DB_PASSWORD=<same as AUTH_DB_PASSWORD>
    ```
+
+   `docker compose up` creates both databases the first time it runs. If you already have the volume from an older version, run `docker compose down -v` once.
 
 2. Start PostgreSQL and the service:
 
