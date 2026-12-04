@@ -4,6 +4,7 @@ import com.portfolioproject.commonshared.Abstracts.ResultPattern.Result;
 import com.portfolioproject.orderservice.domain.aggregates.OrderAggregate;
 import com.portfolioproject.orderservice.domain.error.OrderErrors;
 import com.portfolioproject.orderservice.domain.events.OrderPlacedEvent;
+import com.portfolioproject.orderservice.domain.valueobjects.order.OrderID;
 import com.portfolioproject.orderservice.domain.valueobjects.order.OrderLine;
 import com.portfolioproject.orderservice.domain.valueobjects.order.OrderStatus;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 // returns Result<OrderAggregate>: 0 < tableNo <= MAX_TABLE_NUMBER, at least one line; a new order is PLACED and records one OrderPlacedEvent.
 // Transitions return Result<Void>; a wrong one fails with INVALID_STATUS_TRANSITION and leaves the status unchanged:
 //   PLACED -> PREPARING (startPreparing) -> READY (markReady) -> PAID (markPaid);  PLACED -> CANCELLED (cancel).
+// OrderAggregate.reconstitute(OrderID id, int tableNo, UUID waiterId, String waiterUsername, OrderStatus status, List<OrderLine> lines)
+// returns OrderAggregate: rebuilds a stored order as-is: no checks, no event, status as given.
 class OrderAggregateTest {
 
     private static final UUID WAITER_ID = UUID.randomUUID();
@@ -197,5 +200,57 @@ class OrderAggregateTest {
         order.cancel();
 
         assertThat(order.cancel().getError()).isEqualTo(OrderErrors.INVALID_STATUS_TRANSITION);
+    }
+
+    // --- reconstitute ---
+
+    private static OrderAggregate stored(int tableNo, OrderStatus status) {
+        return OrderAggregate.reconstitute(OrderID.create(), tableNo, WAITER_ID, "waiter01", status,
+                List.of(line("Latte", "45.50", 2)));
+    }
+
+    @Test
+    void reconstitute_keepsEveryStoredField() {
+        OrderID id = OrderID.create();
+        List<OrderLine> lines = List.of(line("Latte", "45.50", 2), line("Cookie", "30.00", 1));
+
+        OrderAggregate order = OrderAggregate.reconstitute(id, 7, WAITER_ID, "waiter01", OrderStatus.READY, lines);
+
+        assertThat(order.getId()).isSameAs(id);
+        assertThat(order.getTableNo()).isEqualTo(7);
+        assertThat(order.getWaiterId()).isEqualTo(WAITER_ID);
+        assertThat(order.getWaiterUsername()).isEqualTo("waiter01");
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.READY);
+        assertThat(order.getLines()).containsExactlyElementsOf(lines);
+    }
+
+    @Test
+    void reconstitute_recordsNoEvent() {
+        // the order was placed long ago; an event here would send it to the kitchen again
+        assertThat(stored(5, OrderStatus.PLACED).getDomainEvents()).isEmpty();
+    }
+
+    @Test
+    void reconstitute_cancelledOrder_cannotBeCancelledAgain() {
+        OrderAggregate order = stored(5, OrderStatus.CANCELLED);
+
+        assertThat(order.cancel().getError()).isEqualTo(OrderErrors.INVALID_STATUS_TRANSITION);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+    }
+
+    @Test
+    void reconstitute_preparingOrder_continuesFromStoredStatus() {
+        OrderAggregate order = stored(5, OrderStatus.PREPARING);
+
+        assertThat(order.markReady().isSuccess()).isTrue();
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.READY);
+    }
+
+    @Test
+    void reconstitute_skipsPlaceRules_soOldRowsStillLoad() {
+        // a table that was valid when stored must load even if MAX_TABLE_NUMBER is lowered later
+        OrderAggregate order = stored(MAX_TABLE_NUMBER + 1, OrderStatus.PLACED);
+
+        assertThat(order.getTableNo()).isEqualTo(MAX_TABLE_NUMBER + 1);
     }
 }

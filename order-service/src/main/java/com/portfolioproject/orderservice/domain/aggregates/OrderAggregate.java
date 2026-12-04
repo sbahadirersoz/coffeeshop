@@ -43,6 +43,13 @@ public class OrderAggregate extends AggregateRoot<OrderID> {
         return Result.success(orderAggregate);
     }
 
+    public static OrderAggregate reconstitute(OrderID id, int tableNo, UUID waiterId, String waiterUsername,
+                                              OrderStatus status, List<OrderLine> lines)
+    {
+        return new OrderAggregate(id, tableNo, waiterId, waiterUsername, status, lines);
+    }
+
+
     public BigDecimal total()
     {
         return lines.stream()
