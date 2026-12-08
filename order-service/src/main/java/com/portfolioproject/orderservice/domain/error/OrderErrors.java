@@ -13,4 +13,7 @@ public class OrderErrors {
     public static final ErrorDetails TABLE_NUMBER_INVALID = new ErrorDetails("Table number must be greater than zero","Order.TableNumber.Invalid");
     public static final ErrorDetails TABLE_NUMBER_OVER_MAX_TABLE_NUMBER = new ErrorDetails("Table number can't be over the max table number","Order.TableNumber.OverMax");
     public static final ErrorDetails FOR_PLACE_A_ORDER_NEEDS_AT_LEAST_ONE_ORDER_LINE = new ErrorDetails("An order needs at least one order line","Order.Lines.Empty");
+    public static final ErrorDetails ORDER_NOT_FOUND = new ErrorDetails("An order not found","Order.NotFound");
+
+
 }
