@@ -12,5 +12,11 @@ spring:
       ddl-auto: validate
   application:
     name: Order-Service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # auth-service publishes its public key here; order-service never calls auth per request
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8080/.well-known/jwks.json}
 server:
   port: 8081
