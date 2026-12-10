@@ -19,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -106,6 +107,26 @@ class PlaceOrderUseCaseTest {
     @Test
     void unknownMenuItem_returnsMenuItemNotFound_savesNothing() {
         Result<PlaceOrderCommandResponse> result = useCase.execute(command(5, item(LATTE, 1), item(UUID.randomUUID(), 1)));
+
+        assertThat(result.getError()).isEqualTo(OrderErrors.MENU_ITEM_NOT_FOUND);
+        verify(orders, never()).save(any());
+    }
+
+    // client left out "menuItemId": must be a 400 failure, not a 500 from findById(null)
+    @Test
+    void missingMenuItemId_returnsMenuItemNotFound_savesNothing() {
+        Result<PlaceOrderCommandResponse> result = useCase.execute(command(5, item(LATTE, 1), item(null, 1)));
+
+        assertThat(result.getError()).isEqualTo(OrderErrors.MENU_ITEM_NOT_FOUND);
+        verify(orders, never()).save(any());
+    }
+
+    // client sent "items":[null]
+    @Test
+    void nullItem_returnsMenuItemNotFound_savesNothing() {
+        var cmd = new PlaceOrderCommand(5, WAITER_ID, "waiter01", Arrays.asList(item(LATTE, 1), null));
+
+        Result<PlaceOrderCommandResponse> result = useCase.execute(cmd);
 
         assertThat(result.getError()).isEqualTo(OrderErrors.MENU_ITEM_NOT_FOUND);
         verify(orders, never()).save(any());
