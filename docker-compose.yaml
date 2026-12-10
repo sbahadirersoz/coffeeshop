@@ -6,10 +6,13 @@ services:
       POSTGRES_DB: ${AUTH_DB_NAME}
       POSTGRES_USER: ${AUTH_DB_USERNAME}
       POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
+      ORDER_DB_NAME: ${ORDER_DB_NAME}
     ports:
       - "${AUTH_DB_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # one container, one database per service
+      - ./docker/postgres/create-order-db.sh:/docker-entrypoint-initdb.d/create-order-db.sh:ro
 
 volumes:
   postgres_data:

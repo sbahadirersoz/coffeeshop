@@ -19,6 +19,7 @@
     <modules>
 <module>common-shared</module>
 <module>auth-service</module>
+<module>order-service</module>
     </modules>
 
     <properties>
