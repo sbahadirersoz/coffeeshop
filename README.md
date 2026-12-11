@@ -173,9 +173,18 @@ Requirements: JDK 25, Docker.
    ORDER_DB_NAME=coffeeshop_order
    ORDER_DB_USERNAME=postgres
    ORDER_DB_PASSWORD=<same as AUTH_DB_PASSWORD>
+   # kitchen-service uses the same Postgres container, so the same user and password
+   KITCHEN_DB_HOST=localhost
+   KITCHEN_DB_PORT=5432
+   KITCHEN_DB_NAME=coffeeshop_kitchen
+   KITCHEN_DB_USERNAME=postgres
+   KITCHEN_DB_PASSWORD=<same as AUTH_DB_PASSWORD>
+   # rabbitmq configurations
+   RABBITMQ_USER=<choose one>
+   RABBITMQ_PASSWORD=<choose one>
    ```
 
-   `docker compose up` creates both databases the first time it runs. If you already have the volume from an older version, run `docker compose down -v` once.
+   `docker compose up` creates the databases for all three services and starts RabbitMQ (console: http://localhost:15672). If you already have the volume from an older version, run `docker compose down -v`   once.
 
 2. Start PostgreSQL and the service:
 
