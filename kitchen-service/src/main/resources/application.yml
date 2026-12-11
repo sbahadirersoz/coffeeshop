@@ -1,0 +1,28 @@
+spring:
+  config:
+    import:  optional:file:.env[.properties],optional:file:../.env[.properties]
+  datasource:
+    url:  jdbc:postgresql://${KITCHEN_DB_HOST:localhost}:${KITCHEN_DB_PORT:5432}/${KITCHEN_DB_NAME:coffeeshop_kitchen}
+    driver-class-name:  org.postgresql.Driver
+    username: ${KITCHEN_DB_USERNAME:postgres}
+    password: ${KITCHEN_DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  application:
+    name: Kitchen-Service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+         jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8080/.well-known/jwks.json}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        default-requeue-rejected: false
+server:
+  port: 8082
