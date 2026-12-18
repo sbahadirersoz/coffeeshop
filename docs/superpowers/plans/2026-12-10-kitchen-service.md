@@ -70,16 +70,16 @@
 **Interfaces:**
 - Produces:
   - `static TicketAggregate create(UUID orderId, int tableNo, List<TicketLine> lines, Instant receivedAt)` (status `NEW`, no events; input comes from order-service, already validated)
-  - `static TicketAggregate reconstitute(UUID orderId, int tableNo, List<TicketLine> lines, TicketStatus status, Instant receivedAt)`
+  - `static TicketAggregate reconstitute(UUID orderId, int tableNo, List<TicketLine> lines, Instant receivedAt, TicketStatus status)`
   - `Result<Void> start()` (`NEW → PREPARING`, adds `TicketPreparingEvent`), `Result<Void> markReady()` (`PREPARING → READY`, adds `TicketReadyEvent`), `Result<Void> cancel()` (`NEW|PREPARING → CANCELLED`, no event)
   - getters `getOrderId()`, `getTableNo()`, `getLines()`, `getStatus()`, `getReceivedAt()`, `getDomainEvents()` from `AggregateRoot`
 - The id type: `TicketID extends AggregateID` wrapping the order's UUID, same shape as `OrderID`.
 
-- [ ] **Step 1: Write failing tests:** `create_isNewWithoutEvents`, `start_fromNew_isPreparingWithEvent`, `start_twice_returnsInvalidTransition`, `markReady_fromNew_returnsInvalidTransition`, `markReady_fromPreparing_isReadyWithEvent`, `cancel_fromNew_isCancelled`, `cancel_fromPreparing_isCancelled`, `cancel_fromReady_returnsInvalidTransition`, `start_afterCancel_returnsInvalidTransition`. Failed transitions leave status and events unchanged.
-- [ ] **Step 2: Run** `./mvnw -q -pl kitchen-service -am test -Dtest=TicketAggregateTest` → FAIL (classes missing).
-- [ ] **Step 3: Implement** the types above.
-- [ ] **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat(kitchen): ticket aggregate`.
+- [x] **Step 1: Write failing tests:** `create_isNewWithoutEvents`, `start_fromNew_isPreparingWithEvent`, `start_twice_returnsInvalidTransition`, `markReady_fromNew_returnsInvalidTransition`, `markReady_fromPreparing_isReadyWithEvent`, `cancel_fromNew_isCancelled`, `cancel_fromPreparing_isCancelled`, `cancel_fromReady_returnsInvalidTransition`, `start_afterCancel_returnsInvalidTransition`. Failed transitions leave status and events unchanged.
+- [x] **Step 2: Run** `./mvnw -q -pl kitchen-service -am test -Dtest=TicketAggregateTest` → FAIL (classes missing).
+- [x] **Step 3: Implement** the types above.
+- [x] **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `feat(kitchen): ticket aggregate`.
 
 ### Task 3: Ticket persistence
 
@@ -98,10 +98,10 @@
   - `List<TicketAggregate> findOpen()`: status `NEW` or `PREPARING`, `received_at` ascending
   - `void save(TicketAggregate ticket)`: insert if new, else update status on the loaded entity (keeps `@Version`); then `getDomainEvents().forEach(publisher::publishEvent)` with an injected `ApplicationEventPublisher`
 
-- [ ] **Step 1: Write failing tests:** `save_thenFindByID_returnsSameTicketWithLinesInOrder`, `findByID_unknown_isEmpty`, `exists_afterSave_isTrue`, `save_afterStart_updatesStatusInsteadOfInserting` (one row, status `PREPARING`), `findOpen_returnsNewAndPreparingOldestFirst` (three tickets with different `receivedAt`, one `READY`, one `CANCELLED`), `save_publishesDomainEvents` (use `@RecordApplicationEvents` + `ApplicationEvents`: after `start()` and `save`, one `TicketPreparingEvent`).
-- [ ] **Step 2: Run** `-Dtest=TicketRepositoryAdapterTest` → FAIL.
-- [ ] **Step 3: Implement** migration, entities, adapter.
-- [ ] **Step 4: Run** → PASS.
+- [x] **Step 1: Write failing tests:** `save_thenFindByID_returnsSameTicketWithLinesInOrder`, `findByID_unknown_isEmpty`, `exists_afterSave_isTrue`, `save_afterStart_updatesStatusInsteadOfInserting` (one row, status `PREPARING`), `findOpen_returnsNewAndPreparingOldestFirst` (three tickets with different `receivedAt`, one `READY`, one `CANCELLED`), `save_publishesDomainEvents` (use `@RecordApplicationEvents` + `ApplicationEvents`: after `start()` and `save`, one `TicketPreparingEvent`).
+- [x] **Step 2: Run** `-Dtest=TicketRepositoryAdapterTest` → FAIL.
+- [x] **Step 3: Implement** migration, entities, adapter.
+- [x] **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** `feat(kitchen): ticket persistence`.
 
 ### Task 4: Kitchen use cases
