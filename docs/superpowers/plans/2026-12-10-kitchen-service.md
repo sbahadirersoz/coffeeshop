@@ -102,7 +102,7 @@
 - [x] **Step 2: Run** `-Dtest=TicketRepositoryAdapterTest` → FAIL.
 - [x] **Step 3: Implement** migration, entities, adapter.
 - [x] **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat(kitchen): ticket persistence`.
+- [x] **Step 5: Commit** `feat(kitchen): ticket persistence`.
 
 ### Task 4: Kitchen use cases
 
@@ -147,7 +147,7 @@
   - `startTicket_publishesKitchenPreparing`: declare a test queue bound to `kitchen.#` with `RabbitAdmin`, run `StartTicketUseCase` on a saved ticket → `receive` on the test queue returns JSON with that `orderId` and routing key `kitchen.preparing`.
   - `requeueRejectedIsOff`: assert the `spring.rabbitmq.listener.simple.default-requeue-rejected` property is `false`.
 - [x] **Step 2: Run** `-Dtest=KitchenMessagingTest` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat(kitchen): RabbitMQ listener and publisher`.
+- [x] **Step 5: Commit** `feat(kitchen): RabbitMQ listener and publisher`.
 
 ### Task 6: Kitchen REST API and security
 

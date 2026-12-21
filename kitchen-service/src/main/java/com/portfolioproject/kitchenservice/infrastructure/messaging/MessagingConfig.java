@@ -15,7 +15,8 @@ public class MessagingConfig
 {
 
     static final String EXCHANGE = "coffeeshop.events";
-    static final String KITCHEN_QUEUE = "coffeeshop.order-events";
+    static final String KITCHEN_QUEUE = "kitchen.order-events";
+
     static final String KEY_PREPARING = "kitchen.preparing";
     static final String KEY_READY = "kitchen.ready";
 
