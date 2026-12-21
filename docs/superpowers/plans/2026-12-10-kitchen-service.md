@@ -122,9 +122,9 @@
   - `OpenTicketsQueryUseCase`: `List<OpenTicketResponse> execute()`
   - A `Clock` bean (`Clock.systemUTC()`) in `infrastructure/config`
 
-- [ ] **Step 1: Write failing tests:** `createTicket_new_savesNewTicketWithClockTime`, `createTicket_existingId_doesNothing`, `cancelTicket_unknownId_returnsNotFound`, `cancelTicket_ready_returnsInvalidTransition_savesNothing`, `startTicket_new_savesPreparing`, `markReady_new_returnsInvalidTransition_savesNothing`, `openTickets_mapsRepositoryResultInOrder`.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat(kitchen): ticket use cases`.
+- [x] **Step 1: Write failing tests:** `createTicket_new_savesNewTicketWithClockTime`, `createTicket_existingId_doesNothing`, `cancelTicket_unknownId_returnsNotFound`, `cancelTicket_ready_returnsInvalidTransition_savesNothing`, `startTicket_new_savesPreparing`, `markReady_new_returnsInvalidTransition_savesNothing`, `openTickets_mapsRepositoryResultInOrder`.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `feat(kitchen): ticket use cases`.
 
 ### Task 5: Kitchen messaging
 
@@ -139,14 +139,14 @@
 - Consumes: `CreateTicketUseCase`, `CancelTicketUseCase` (Task 4); `TicketPreparingEvent`, `TicketReadyEvent` (Task 2)
 - Produces: queue `kitchen.order-events`; messages on `kitchen.preparing` / `kitchen.ready` (Task 8 consumes them)
 
-- [ ] **Step 1: Write failing tests.** Messages are sent as raw JSON bytes (`MessageProperties` content type `application/json`, no type header) so the test proves the cross-service contract, not shared classes:
+- [x] **Step 1: Write failing tests.** Messages are sent as raw JSON bytes (`MessageProperties` content type `application/json`, no type header) so the test proves the cross-service contract, not shared classes:
   - `orderPlaced_createsTicket`: send placed JSON on `order.placed` → await `repository.exists(orderId)`; lines and table match.
   - `orderPlacedTwice_oneTicket`
   - `orderCancelled_cancelsTicket`
   - `badJson_isDropped_nextMessageStillHandled`: send `"{not json"` then a valid placed message → the valid one becomes a ticket.
   - `startTicket_publishesKitchenPreparing`: declare a test queue bound to `kitchen.#` with `RabbitAdmin`, run `StartTicketUseCase` on a saved ticket → `receive` on the test queue returns JSON with that `orderId` and routing key `kitchen.preparing`.
   - `requeueRejectedIsOff`: assert the `spring.rabbitmq.listener.simple.default-requeue-rejected` property is `false`.
-- [ ] **Step 2: Run** `-Dtest=KitchenMessagingTest` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 2: Run** `-Dtest=KitchenMessagingTest` → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 - [ ] **Step 5: Commit** `feat(kitchen): RabbitMQ listener and publisher`.
 
 ### Task 6: Kitchen REST API and security

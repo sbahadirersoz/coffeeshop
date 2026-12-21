@@ -29,7 +29,7 @@ public class OrderEventsListener
         this.cancelTicketUseCase = cancelTicketUseCase;
         this.jsonMapper = jsonMapper;
     }
-    @RabbitListener(queues = "kitchen.order-events")
+    @RabbitListener(queues = MessagingConfig.KITCHEN_QUEUE)
     public void onMessage(Message msg)
     {
         String  key = msg.getMessageProperties().getReceivedRoutingKey();
@@ -41,7 +41,7 @@ public class OrderEventsListener
         }
     }
 
-    // bad JSON throws here on purpose: Spring rejects the message and, with requeue off, drops it
+    // bad JSON is not caught on purpose (the message converter rejects it even before this method): requeue is off, so it is dropped
     private void handlePlaced(Message ms)
     {
         OrderPlacedMessage placedMsg = jsonMapper.readValue(ms.getBody(), OrderPlacedMessage.class);
@@ -59,7 +59,4 @@ public class OrderEventsListener
         if (result.isFailure()) log.warn("Cancel skipped for order {}: {}", cancelledMsg.orderId(), result.getError().code());
 
     }
-
-
-
 }
