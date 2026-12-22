@@ -161,9 +161,9 @@
 - Consumes: `StartTicketUseCase`, `MarkTicketReadyUseCase`, `OpenTicketsQueryUseCase` (Task 4)
 - Produces: `GET` → 200 list; `POST /{id}/start`, `/{id}/ready` → 204 / 404 / 409
 
-- [ ] **Step 1: Write failing tests:** `list_kitchenToken_200WithTickets`, `list_noToken_401`, `list_tokenWithoutKitchenView_403`, `start_kitchenToken_204`, `start_waiterToken_403` (waiter has `kitchen:view` only), `start_unknown_404WithCode`, `start_invalidTransition_409WithCode`, `ready_concurrentUpdate_409WithCode`.
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
-- [ ] **Step 5: Commit** `feat(kitchen): REST API with JWT security`.
+- [x] **Step 1: Write failing tests:** `list_kitchenToken_200WithTickets`, `list_noToken_401`, `list_tokenWithoutKitchenView_403`, `start_kitchenToken_204`, `start_waiterToken_403` (waiter has `kitchen:view` only), `start_unknown_404WithCode`, `start_invalidTransition_409WithCode`, `ready_concurrentUpdate_409WithCode`.
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [x] **Step 5: Commit** `feat(kitchen): REST API with JWT security`.
 
 ### Task 7: order-service publishes OrderPlaced and OrderCancelled
 
