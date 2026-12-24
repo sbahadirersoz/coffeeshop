@@ -184,14 +184,14 @@
 - Consumes: Global Constraints message shapes
 - Produces: messages Task 5's listener reads
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `OrderAggregateTest.place_eventCarriesTableAndLines`, `cancel_addsOrderCancelledEvent`, `cancel_invalid_addsNoEvent`
   - `OrderMessagingTest.placeOrder_publishesOrderPlaced` (test queue bound to `order.#`; JSON has `orderId`, `tableNo`, `lines[].name`, `lines[].quantity`, no `unitPrice`)
   - `OrderMessagingTest.cancelOrder_publishesOrderCancelled`
   - `OrderMessagingTest.failedPlace_sendsNothing` (table 0 → failure → test queue stays empty for 1 s)
-- [ ] **Step 2: Run** `./mvnw -q -pl order-service -am test` → new tests FAIL, old ones still pass (the existing `findById_loadedOrder_hasNoEvents` must stay green).
-- [ ] **Step 3: Implement.** **Step 4: Run** the whole order-service suite → PASS.
-- [ ] **Step 5: Commit** `feat(order): publish order events to RabbitMQ`.
+- [x] **Step 2: Run** `./mvnw -q -pl order-service -am test` → new tests FAIL, old ones still pass (the existing `findById_loadedOrder_hasNoEvents` must stay green).
+- [x] **Step 3: Implement.** **Step 4: Run** the whole order-service suite → PASS.
+- [x] **Step 5: Commit** `feat(order): publish order events to RabbitMQ`.
 
 ### Task 8: order-service follows the kitchen
 
