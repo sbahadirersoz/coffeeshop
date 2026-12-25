@@ -19,23 +19,22 @@ public class MessagingConfig
 
     static final String KEY_PLACED = "order.placed";
     static final String KEY_CANCELLED = "order.cancelled";
+
     @Bean
     TopicExchange coffeeshopExchange()
     {
         return new TopicExchange(EXCHANGE);
     }
     @Bean
-    Queue kitchenOrderEventsQueue()
+    Queue orderKitchenEventsQueue()
     {
         return new Queue(ORDER_QUEUE);
     }
     @Bean
-    Binding orderEventsBinding(Queue queue, TopicExchange exchange)
+    Binding kitchenEventsBinding(Queue queue,TopicExchange exchange)
     {
         return BindingBuilder.bind(queue).to(exchange).with("kitchen.*");
     }
-
-
     @Bean
     MessageConverter converter(JsonMapper mapper)
     {

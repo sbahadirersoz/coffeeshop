@@ -205,9 +205,9 @@
 - Consumes: `OrderRepository`, `OrderAggregate.startPreparing()`, `markReady()`; messages from Task 5
 - Produces: `Result<Void> execute(UUID orderId)` on both use cases, `@Transactional`, `ORDER_NOT_FOUND` for unknown ids
 
-- [ ] **Step 1: Write failing tests:** `startPreparing_placed_savesPreparing`, `startPreparing_onCancelledOrder_returnsInvalidTransition` (nothing saved), `startPreparing_unknown_returnsNotFound`, `markReady_preparing_savesReady`, `markReady_placed_returnsInvalidTransition`; `OrderMessagingTest.kitchenPreparing_movesOrderToPreparing`, `kitchenReady_afterPreparing_movesOrderToReady` (raw JSON on the routing keys, await status via `OrderRepository`).
-- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** order-service suite → PASS.
-- [ ] **Step 5: Commit** `feat(order): follow kitchen status from RabbitMQ`.
+- [x] **Step 1: Write failing tests:** `startPreparing_placed_savesPreparing`, `startPreparing_onCancelledOrder_returnsInvalidTransition` (nothing saved), `startPreparing_unknown_returnsNotFound`, `markReady_preparing_savesReady`, `markReady_placed_returnsInvalidTransition`; `OrderMessagingTest.kitchenPreparing_movesOrderToPreparing`, `kitchenReady_afterPreparing_movesOrderToReady` (raw JSON on the routing keys, await status via `OrderRepository`).
+- [x] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** order-service suite → PASS.
+- [x] **Step 5: Commit** `feat(order): follow kitchen status from RabbitMQ`.
 
 ### Task 9: Run it for real, docs, PR
 

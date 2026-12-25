@@ -10,7 +10,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.BindingBuilder;
+import com.portfolioproject.orderservice.domain.repositories.OrderRepository;
+import com.portfolioproject.orderservice.domain.valueobjects.order.OrderID;
+import com.portfolioproject.orderservice.domain.valueobjects.order.OrderStatus;
 import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -20,6 +24,7 @@ import org.springframework.context.annotation.Import;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,6 +38,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 //   messages/: own records, no unitPrice (the kitchen does not need prices)
 //   MessagingConfig: exchange, queue "order.kitchen-events" bound to "kitchen.*", JacksonJsonMessageConverter bean
 //   TestcontainersConfig: add a RabbitMQContainer bean (same as kitchen-service)
+// Contract (kitchen-service -> order-service):
+//   infrastructure/messaging/KitchenEventsListener: @RabbitListener on "order.kitchen-events"
+//     "kitchen.preparing" {"orderId"} -> StartPreparingUseCase.execute(orderId)
+//     "kitchen.ready"     {"orderId"} -> MarkReadyUseCase.execute(orderId)
+//     failure Result -> log WARN and return (ack): a wrong status will not fix itself on retry
+//   messages/: own OrderPreparingMessage(UUID orderId), OrderReadyMessage(UUID orderId)
 // Not @Transactional: a test transaction rolls back, so AFTER_COMMIT would never fire.
 @SpringBootTest
 @Import(TestcontainersConfig.class)
@@ -56,6 +67,9 @@ class OrderMessagingTest {
 
     @Autowired
     private CancelOrderUseCase cancelOrder;
+
+    @Autowired
+    private OrderRepository orders;
 
     // stands in for kitchen-service's queue: sees everything the order service publishes
     private Queue spy;
@@ -84,6 +98,26 @@ class OrderMessagingTest {
         assertThat(message.getMessageProperties().getReceivedRoutingKey()).isEqualTo(routingKey);
         assertThat(message.getMessageProperties().getContentType()).isEqualTo("application/json");
         return json.readTree(message.getBody());
+    }
+
+    // plays the kitchen: raw JSON, so the test checks the wire format, not our own records
+    private void sendFromKitchen(String routingKey, UUID orderId) {
+        MessageProperties props = new MessageProperties();
+        props.setContentType("application/json");
+        String body = "{\"orderId\":\"" + orderId + "\"}";
+        rabbit.send("coffeeshop.events", routingKey, new Message(body.getBytes(StandardCharsets.UTF_8), props));
+    }
+
+    // the listener runs on another thread: poll the database until the status arrives or time runs out
+    private OrderStatus awaitStatus(UUID orderId, OrderStatus expected) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + WAIT_MS;
+        OrderStatus status;
+        do {
+            status = orders.findByID(OrderID.createFromUUID(orderId)).orElseThrow().getStatus();
+            if (status == expected) return status;
+            Thread.sleep(100);
+        } while (System.currentTimeMillis() < deadline);
+        return status;
     }
 
     @Test
@@ -121,5 +155,25 @@ class OrderMessagingTest {
 
         assertThat(result.isFailure()).isTrue();
         assertThat(rabbit.receive(spy.getName(), 1_000)).isNull();
+    }
+
+    @Test
+    void kitchenPreparing_movesOrderToPreparing() throws InterruptedException {
+        UUID orderId = placeLatteOrder(5);
+
+        sendFromKitchen("kitchen.preparing", orderId);
+
+        assertThat(awaitStatus(orderId, OrderStatus.PREPARING)).isEqualTo(OrderStatus.PREPARING);
+    }
+
+    @Test
+    void kitchenReady_afterPreparing_movesOrderToReady() throws InterruptedException {
+        UUID orderId = placeLatteOrder(5);
+        sendFromKitchen("kitchen.preparing", orderId);
+        awaitStatus(orderId, OrderStatus.PREPARING);
+
+        sendFromKitchen("kitchen.ready", orderId);
+
+        assertThat(awaitStatus(orderId, OrderStatus.READY)).isEqualTo(OrderStatus.READY);
     }
 }
