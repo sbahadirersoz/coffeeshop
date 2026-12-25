@@ -97,6 +97,8 @@ class OrderMessagingTest {
         assertThat(message).as("message on %s", routingKey).isNotNull();
         assertThat(message.getMessageProperties().getReceivedRoutingKey()).isEqualTo(routingKey);
         assertThat(message.getMessageProperties().getContentType()).isEqualTo("application/json");
+        // the JSON is the contract: our Java class name must not travel (the kitchen cannot load it)
+        assertThat(message.getMessageProperties().getHeaders()).doesNotContainKey("__TypeId__");
         return json.readTree(message.getBody());
     }
 

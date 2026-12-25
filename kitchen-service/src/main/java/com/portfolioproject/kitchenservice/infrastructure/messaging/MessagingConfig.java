@@ -1,9 +1,7 @@
 package com.portfolioproject.kitchenservice.infrastructure.messaging;
 
-import org.springframework.amqp.core.Binding;
-import org.springframework.amqp.core.BindingBuilder;
-import org.springframework.amqp.core.Queue;
-import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.core.*;
+import org.springframework.amqp.support.converter.ClassMapper;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
@@ -40,7 +38,13 @@ public class MessagingConfig
     @Bean
     MessageConverter converter(JsonMapper mapper)
     {
-        return new JacksonJsonMessageConverter(mapper);
+        var converter = new JacksonJsonMessageConverter(mapper);
+        converter.setClassMapper(new ClassMapper() {
+            @Override
+            public void fromClass(Class<?> clazz, MessageProperties props) { } // the JSON is the contract: send no Java class name
+            @Override
+            public Class<?> toClass(MessageProperties props) { return Object.class; } // listeners read the raw body themselves
+        });
+        return converter;
     }
-
 }

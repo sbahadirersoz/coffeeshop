@@ -90,6 +90,8 @@ class TicketEventsPublisherTest {
         assertThat(message).as("message on %s", routingKey).isNotNull();
         assertThat(message.getMessageProperties().getReceivedRoutingKey()).isEqualTo(routingKey);
         assertThat(message.getMessageProperties().getContentType()).isEqualTo("application/json");
+        // the JSON is the contract: our Java class name must not travel (the order service cannot load it)
+        assertThat(message.getMessageProperties().getHeaders()).doesNotContainKey("__TypeId__");
         assertThat(new String(message.getBody(), StandardCharsets.UTF_8))
                 .isEqualTo("{\"orderId\":\"%s\"}".formatted(orderId));
     }
