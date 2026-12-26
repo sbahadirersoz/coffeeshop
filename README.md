@@ -4,7 +4,7 @@
 
 A coffee shop backend built as Spring Boot microservices, one service at a time. Staff (waiters, kitchen, admins) use it to take orders and run the kitchen. There is no public sign-up: an admin creates staff accounts.
 
-**Stack:** Java 25, Spring Boot 4.1, Spring Security (OAuth2 resource server), PostgreSQL 17, Flyway, JUnit 5, Mockito, Testcontainers, GitHub Actions.
+**Stack:** Java 25, Spring Boot 4.1, Spring Security (OAuth2 resource server), PostgreSQL 17, Flyway, RabbitMQ 4, JUnit 5, Mockito, Testcontainers, GitHub Actions.
 
 ## Services
 
@@ -12,8 +12,8 @@ A coffee shop backend built as Spring Boot microservices, one service at a time.
 |---|---|---|
 | `auth-service` | ✅ done | Staff users, login, RS256 JWT, public key (JWKS) |
 | `order-service` | ✅ done | Waiters place and cancel orders, staff read them |
+| `kitchen-service` | ✅ done | Kitchen gets orders as tickets over RabbitMQ and moves them to ready |
 | `gateway` | planned | Single entry point, token check at the edge |
-| `kitchen-service` | planned | Kitchen receives orders over RabbitMQ |
 | `common-shared` | ✅ | `Result` / `ErrorDetails` types shared by services |
 
 ## auth-service
@@ -126,7 +126,7 @@ stateDiagram-v2
     PLACED --> CANCELLED
 ```
 
-Only a `PLACED` order can be cancelled; once the kitchen starts it, cancel returns `409 Order.Status.Invalid`. The kitchen transitions exist in the domain and get endpoints with kitchen-service.
+Only a `PLACED` order can be cancelled; once the kitchen starts it, cancel returns `409 Order.Status.Invalid`. `PREPARING` and `READY` are set by messages from kitchen-service (see [Messaging](#messaging)); `PAID` has no endpoint yet.
 
 ### Design
 
@@ -152,6 +152,78 @@ Decisions:
 - A malformed order id in the path (not a UUID) and bean validation failures return Spring's default `400` body without a `code`.
 - Tables are numbered 1 to 34; the menu is seeded by Flyway and has no endpoint yet.
 - `smoke.sh` needs both services running, so CI does not run it.
+
+## kitchen-service
+
+### Endpoints
+
+All endpoints need a token from auth-service. A ticket's id is the id of its order.
+
+| Method | Path | Access | Result |
+|---|---|---|---|
+| `GET` | `/api/v1/kitchen/tickets` | `kitchen:view` | `200` open tickets (`NEW`, `PREPARING`), oldest first |
+| `POST` | `/api/v1/kitchen/tickets/{id}/start` | `kitchen:update-status` | `204`, `404` unknown ticket, `409` ticket is not `NEW` or changed by another request |
+| `POST` | `/api/v1/kitchen/tickets/{id}/ready` | `kitchen:update-status` | `204`, `404` unknown ticket, `409` ticket is not `PREPARING` or changed by another request |
+
+Waiters have `kitchen:view`, so they can see the tickets but not move them.
+
+### Ticket lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> NEW: OrderPlaced
+    NEW --> PREPARING: start
+    PREPARING --> READY: ready
+    NEW --> CANCELLED: OrderCancelled
+    PREPARING --> CANCELLED: OrderCancelled
+```
+
+### Design
+
+Same hexagonal layout as order-service. kitchen-service never calls order-service and never reads its tables; everything it knows about an order comes from messages.
+
+## Messaging
+
+Both services publish to one topic exchange, `coffeeshop.events`. Each service declares its own queue:
+
+| Queue | Owner | Binding | Messages |
+|---|---|---|---|
+| `kitchen.order-events` | kitchen-service | `order.*` | `order.placed` `{ orderId, tableNo, lines: [{ name, quantity }] }`, `order.cancelled` `{ orderId }` |
+| `order.kitchen-events` | order-service | `kitchen.*` | `kitchen.preparing` `{ orderId }`, `kitchen.ready` `{ orderId }` |
+
+```mermaid
+sequenceDiagram
+    participant W as Waiter
+    participant O as order-service
+    participant R as RabbitMQ
+    participant K as kitchen-service
+    participant B as Barista
+    W->>O: POST /orders
+    O->>R: order.placed (after commit)
+    R->>K: create ticket NEW
+    B->>K: POST /tickets/{id}/start
+    K->>R: kitchen.preparing (after commit)
+    R->>O: order PREPARING
+    B->>K: POST /tickets/{id}/ready
+    K->>R: kitchen.ready (after commit)
+    R->>O: order READY
+```
+
+Decisions:
+
+- **Publish after commit.** Use cases save the aggregate; its domain events go out from a `@TransactionalEventListener(AFTER_COMMIT)`. A change that is rolled back sends nothing.
+- **The ticket id is the order id.** RabbitMQ delivers at least once, so `order.placed` can arrive twice. The second one finds a ticket with the same id and is ignored, so one order never makes two tickets.
+- **Each service has its own message records.** Nothing that crosses the network lives in `common-shared`. The JSON shape is the contract, and each side reads only the fields it needs (the kitchen gets no prices).
+- **No Java class names on the wire.** Spring's JSON converter adds a `__TypeId__` header with the sender's class name by default. The other service does not have that class, so it rejected every message. Both services now send plain JSON; the routing key says what the message is.
+- **A message in the wrong state is dropped, not retried.** If `kitchen.preparing` arrives for a cancelled order, the transition fails, the listener logs a warning and acks. Retrying would fail the same way forever.
+- **The first message wins.** If the kitchen starts the order first, the waiter's cancel gets `409`. If the cancel comes first, the late `kitchen.preparing` is dropped as above.
+
+### Known limits
+
+- A crash or a RabbitMQ outage between commit and send loses the message. An outbox table is the next step.
+- No dead-letter queue: a message that cannot be read (bad JSON) is dropped and logged.
+- No message schema versioning. Adding a field is safe; renaming or removing one breaks the other service.
+- The kitchen has no live screen; staff call `GET /tickets` to see new tickets.
 
 ## Running locally
 
@@ -207,6 +279,15 @@ Requirements: JDK 25, Docker.
 
    The script logs in through auth-service, places, reads and cancels an order, and checks every status code, the total, and that the waiter name comes from the token. It prints `all checks passed` or stops at the first failure.
 
+5. Start kitchen-service in a third terminal and check the whole order-to-kitchen flow over RabbitMQ:
+
+   ```bash
+   ./mvnw -pl kitchen-service spring-boot:run
+   bash kitchen-service/smoke.sh
+   ```
+
+   The script places an order, waits for its ticket, starts it and marks it ready, and waits for the order to follow (`PREPARING`, `READY`). It also cancels a second order and checks that its ticket leaves the open list, and that waiters cannot start tickets.
+
 ## Tests
 
 ```bash
@@ -215,6 +296,7 @@ Requirements: JDK 25, Docker.
 
 - **Domain and use cases:** plain JUnit and Mockito, no Spring.
 - **Repository:** `@DataJpaTest` against a real PostgreSQL 17 started by Testcontainers (Docker required).
-- **API:** auth-service uses `@SpringBootTest` with Testcontainers; order-service uses `@WebMvcTest` with mocked use cases and test tokens, so security rules and error mapping are checked without a database.
-- **End-to-end:** `order-service/smoke.sh` against the running services (manual).
+- **API:** auth-service uses `@SpringBootTest` with Testcontainers; order-service and kitchen-service use `@WebMvcTest` with mocked use cases and test tokens, so security rules and error mapping are checked without a database.
+- **Messaging:** `@SpringBootTest` with a real RabbitMQ from Testcontainers. Publisher tests read from a test queue; listener tests send raw JSON and wait for the database to change.
+- **End-to-end:** `order-service/smoke.sh` and `kitchen-service/smoke.sh` against the running services (manual).
 - **CI:** every pull request runs `./mvnw -B verify` on JDK 25.

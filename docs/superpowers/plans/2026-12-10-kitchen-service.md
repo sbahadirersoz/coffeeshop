@@ -215,7 +215,7 @@
 - Create: `kitchen-service/smoke.sh` (same helpers as `order-service/smoke.sh`; logs in as `waiter01` and `kitchen01`; checks below)
 - Modify: `README.md` (services table, kitchen-service section with endpoints, message flow diagram, decisions, known limits from the spec; running locally step for kitchen; `.env` keys)
 
-- [ ] **Step 1: Write `kitchen-smoke`** checks: place order → within 5 s `GET /kitchen/tickets` contains it (poll) → `start` 204 → within 5 s order `GET` shows `PREPARING` → `ready` 204 → order `READY` → second `start` 409. Second order: place → cancel → ticket no longer in open list. `kitchen` token on `POST /orders` 403.
-- [ ] **Step 2: Run** with auth, order, kitchen running and `docker compose up -d`: `bash kitchen-service/smoke.sh` → `all checks passed`.
+- [x] **Step 1: Write `kitchen-smoke`** checks: place order → within 5 s `GET /kitchen/tickets` contains it (poll) → `start` 204 → within 5 s order `GET` shows `PREPARING` → `ready` 204 → order `READY` → second `start` 409. Second order: place → cancel → ticket no longer in open list. `kitchen` token on `POST /orders` 403.
+- [x] **Step 2: Run** with auth, order, kitchen running and `docker compose up -d`: `bash kitchen-service/smoke.sh` → `all checks passed`.
 - [ ] **Step 3: Owner writes the README decisions**; I review.
 - [ ] **Step 4:** `./mvnw verify` green locally; one review of the branch; PR `feat/kitchen-service` → `master`; CI green.
