@@ -6,6 +6,7 @@ import com.portfolioproject.orderservice.domain.valueobjects.order.OrderID;
 import com.portfolioproject.orderservice.domain.valueobjects.order.OrderStatus;
 import com.portfolioproject.orderservice.infrastructure.mapper.OrderMapper;
 import com.portfolioproject.orderservice.infrastructure.repositories.SpringDataOrderRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,10 +19,12 @@ public class OrderRepositoryAdapter implements OrderRepository {
 
     private final SpringDataOrderRepository repository;
     private final OrderMapper mapper;
+    private final ApplicationEventPublisher publisher;
 
-    public OrderRepositoryAdapter(SpringDataOrderRepository repository, OrderMapper mapper) {
+    public OrderRepositoryAdapter(SpringDataOrderRepository repository, OrderMapper mapper, ApplicationEventPublisher publisher) {
         this.repository = repository;
         this.mapper = mapper;
+        this.publisher = publisher;
     }
 
 
@@ -55,5 +58,6 @@ public class OrderRepositoryAdapter implements OrderRepository {
         repository.findById(aggregate.getId().getOrderID()).ifPresentOrElse(
                 entity -> entity.updateStatus(aggregate.getStatus()),
                 () -> repository.save(mapper.toEntity(aggregate)));
+        aggregate.getDomainEvents().forEach(publisher::publishEvent);
     }
 }

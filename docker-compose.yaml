@@ -7,12 +7,23 @@ services:
       POSTGRES_USER: ${AUTH_DB_USERNAME}
       POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD}
       ORDER_DB_NAME: ${ORDER_DB_NAME}
+      KITCHEN_DB_NAME: ${KITCHEN_DB_NAME}
     ports:
       - "${AUTH_DB_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       # one container, one database per service
-      - ./docker/postgres/create-order-db.sh:/docker-entrypoint-initdb.d/create-order-db.sh:ro
+      - ./docker/postgres/create-service-dbs.sh:/docker-entrypoint-initdb.d/create-service-dbs.sh:ro
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    container_name: shop-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
 
 volumes:
   postgres_data:

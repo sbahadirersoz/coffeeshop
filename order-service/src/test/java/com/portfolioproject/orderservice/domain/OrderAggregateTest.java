@@ -3,6 +3,7 @@ package com.portfolioproject.orderservice.domain;
 import com.portfolioproject.commonshared.Abstracts.ResultPattern.Result;
 import com.portfolioproject.orderservice.domain.aggregates.OrderAggregate;
 import com.portfolioproject.orderservice.domain.error.OrderErrors;
+import com.portfolioproject.orderservice.domain.events.OrderCancelledEvent;
 import com.portfolioproject.orderservice.domain.events.OrderPlacedEvent;
 import com.portfolioproject.orderservice.domain.valueobjects.order.OrderID;
 import com.portfolioproject.orderservice.domain.valueobjects.order.OrderLine;
@@ -252,5 +253,44 @@ class OrderAggregateTest {
         OrderAggregate order = stored(MAX_TABLE_NUMBER + 1, OrderStatus.PLACED);
 
         assertThat(order.getTableNo()).isEqualTo(MAX_TABLE_NUMBER + 1);
+    }
+
+    // --- events for the kitchen (Task 7) ---
+    // OrderPlacedEvent carries getOrderID(), getTableNo(), getLines(); OrderCancelledEvent carries getOrderID().
+
+    @Test
+    void place_eventCarriesTableAndLines() {
+        List<OrderLine> lines = List.of(line("Latte", "45.50", 2), line("Cookie", "30.00", 1));
+
+        OrderAggregate order = OrderAggregate.place(7, WAITER_ID, "waiter01", lines).getValue();
+
+        OrderPlacedEvent event = (OrderPlacedEvent) order.getDomainEvents().getFirst();
+        assertThat(event.getOrderID()).isEqualTo(order.getId());
+        assertThat(event.getTableNo()).isEqualTo(7);
+        assertThat(event.getLines()).containsExactlyElementsOf(lines);
+    }
+
+    @Test
+    void cancel_addsOrderCancelledEvent() {
+        OrderID id = OrderID.create();
+        OrderAggregate order = OrderAggregate.reconstitute(id, 5, WAITER_ID, "waiter01",
+                OrderStatus.PLACED, List.of(line("Latte", "45.50", 2)));
+
+        order.cancel();
+
+        assertThat(order.getDomainEvents()).hasSize(1);
+        OrderCancelledEvent event = (OrderCancelledEvent) order.getDomainEvents().getFirst();
+        assertThat(event.getOrderID()).isEqualTo(id);
+    }
+
+    @Test
+    void cancel_invalid_addsNoEvent() {
+        OrderAggregate order = OrderAggregate.reconstitute(OrderID.create(), 5, WAITER_ID, "waiter01",
+                OrderStatus.PREPARING, List.of(line("Latte", "45.50", 2)));
+
+        Result<Void> result = order.cancel();
+
+        assertThat(result.isFailure()).isTrue();
+        assertThat(order.getDomainEvents()).isEmpty();
     }
 }
