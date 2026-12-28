@@ -24,5 +24,7 @@ spring:
     listener:
       simple:
         default-requeue-rejected: false
+        retry:
+          enabled: true # a lost optimistic-lock race or a DB blip is retried instead of dropped
 server:
   port: 8082

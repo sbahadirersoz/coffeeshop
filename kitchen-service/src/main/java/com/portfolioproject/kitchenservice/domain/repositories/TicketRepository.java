@@ -11,7 +11,7 @@ public interface TicketRepository {
 
     boolean exists(UUID orderId);
 
-    //   List<TicketAggregate> findOpen()     NEW or PREPARING, oldest receivedAt first
+    // NEW or PREPARING, oldest first
     List<TicketAggregate> findOpen();
 
     void save(TicketAggregate aggregate);
